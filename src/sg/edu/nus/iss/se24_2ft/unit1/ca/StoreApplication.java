@@ -12,6 +12,7 @@ import sg.edu.nus.iss.se24_2ft.unit1.ca.product.Product;
 import sg.edu.nus.iss.se24_2ft.unit1.ca.product.ProductManager;
 import sg.edu.nus.iss.se24_2ft.unit1.ca.storekeeper.StoreKeeperManager;
 import sg.edu.nus.iss.se24_2ft.unit1.ca.transaction.TransactionManager;
+import sg.edu.nus.iss.se24_2ft.unit1.ca.util.AppConfig;
 import sg.edu.nus.iss.se24_2ft.unit1.ca.vendor.VendorManager;
 
 import java.awt.event.WindowAdapter;
@@ -28,7 +29,8 @@ public class StoreApplication {
             REPORTS = "Reports";
 
     public static void main (String args[]) {
-        StoreKeeperManager storeKeeperManager = new StoreKeeperManager("data/Storekeepers.dat");
+        AppConfig config = new AppConfig();
+        StoreKeeperManager storeKeeperManager = new StoreKeeperManager(config.file("storekeepers"));
         LoginPanel loginPanel = new LoginPanel() {
             @Override
             protected boolean login(String username, String password) {
@@ -39,13 +41,13 @@ public class StoreApplication {
 
         if (!loginPanel.isSuccess()) System.exit(0);
 
-        CategoryManager categoryManager = new CategoryManager("data/Category.dat");
-        VendorManager vendorManager = new VendorManager("data", categoryManager);
-        ProductManager productManager = new ProductManager("data/Products.dat", categoryManager);
-        MemberManager memberManager = new MemberManager("data/Members.dat");
-        DiscountManager discountManager = new DiscountManager("data/Discounts.dat");
+        CategoryManager categoryManager = new CategoryManager(config.file("categories"));
+        VendorManager vendorManager = new VendorManager(config.dataDir(), categoryManager);
+        ProductManager productManager = new ProductManager(config.file("products"), categoryManager);
+        MemberManager memberManager = new MemberManager(config.file("members"));
+        DiscountManager discountManager = new DiscountManager(config.file("discounts"));
         TransactionManager transactionManager =
-                new TransactionManager("data/Transactions.dat", productManager, memberManager);
+                new TransactionManager(config.file("transactions"), productManager, memberManager);
 
         MainFrame mainFrame = new MainFrame();
         mainFrame.addWindowListener(new WindowAdapter() {
@@ -59,7 +61,7 @@ public class StoreApplication {
         DiscountPanel discountPanel = new DiscountPanel();
         discountPanel.setTableModel(discountManager.getTableModel());
         discountPanel.addDiscountPanelListener(discountManager::addDiscount);
-        
+
         CategoryPanel categoryPanel = new CategoryPanel();
         categoryPanel.setTableModel(categoryManager.getTableModel());
         categoryPanel.addCategoryPanelListener(categoryManager::addCategory);
