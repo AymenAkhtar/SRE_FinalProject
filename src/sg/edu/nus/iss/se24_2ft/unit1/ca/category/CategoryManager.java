@@ -1,21 +1,17 @@
 package sg.edu.nus.iss.se24_2ft.unit1.ca.category;
 
-import sg.edu.nus.iss.se24_2ft.unit1.ca.util.Util;
+import sg.edu.nus.iss.se24_2ft.unit1.ca.util.CsvFileStore;
 
 import javax.swing.table.AbstractTableModel;
 import javax.swing.table.TableModel;
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Paths;
 import java.util.*;
-import java.util.stream.Stream;
 
 /**
  * Created by yangzai on 28/2/16.
  */
 public class CategoryManager {
     private static final String[] COLUMN_NAMES = {"ID", "Name"};
-    private String filename;
+    private final CsvFileStore fileStore;
     private Map<String, Category> categoryMap;
     private List<Category> categoryList;
 
@@ -24,7 +20,7 @@ public class CategoryManager {
     public CategoryManager(String filename) {
         tableModel = null;
 
-        this.filename = filename;
+        this.fileStore = new CsvFileStore(filename);
         categoryMap = new HashMap<>();
         categoryList = new ArrayList<>();
 
@@ -32,23 +28,19 @@ public class CategoryManager {
     }
 
     private void load() {
-        try (Stream<String> stream = Files.lines(Paths.get(filename))) {
-            stream.map(Util::splitCsv).forEach(a -> {
-                String id = a[0], name = a[1];
-                Category category = new Category(id, name);
+        fileStore.readAll().forEach(a -> {
+            String id = a[0], name = a[1];
+            Category category = new Category(id, name);
 
-                String requestedId = category.getRequestedId();
-                if (categoryMap.containsKey(requestedId)) return;
-                if (requestedId.length() != 3) return;
+            String requestedId = category.getRequestedId();
+            if (categoryMap.containsKey(requestedId)) return;
+            if (requestedId.length() != 3) return;
 
-                category.setId();
+            category.setId();
 
-                categoryMap.put(requestedId, category);
-                categoryList.add(category);
-            });
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
+            categoryMap.put(requestedId, category);
+            categoryList.add(category);
+        });
     }
 
     public Category getCategory(String id) {
@@ -66,9 +58,9 @@ public class CategoryManager {
         String categoryId = category.getRequestedId();
         //Check if categoryId is empty
         if (categoryId == null || categoryId.isEmpty())
-        	throw new IllegalArgumentException("Category ID is blank, please input again");
+                throw new IllegalArgumentException("Category ID is blank, please input again");
         if (categoryMap.get(categoryId) != null)
-			throw new IllegalArgumentException("Category " + categoryId + " already existed. Please input again");
+                        throw new IllegalArgumentException("Category " + categoryId + " already existed. Please input again");
         if (categoryId.length() != 3)
             throw new IllegalArgumentException("Category ID must be three letter code");
 
@@ -115,14 +107,7 @@ public class CategoryManager {
     }
 
     private void store() {
-        Stream<String> stream = categoryList.stream()
-                .sorted(Comparator.comparing(Category::getId))
-                .map(Category::toString);
-
-        try {
-            Files.write(Paths.get(filename), (Iterable<String>) stream::iterator);
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
+        fileStore.writeAll(categoryList.stream()
+                .sorted(Comparator.comparing(Category::getId)));
     }
 }
