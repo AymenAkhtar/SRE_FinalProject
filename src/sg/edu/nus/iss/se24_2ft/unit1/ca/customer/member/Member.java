@@ -7,102 +7,76 @@ import java.util.stream.Collectors;
 
 /**
  * @author: Tran Ngoc Hieu
+ * A-R3: the sentinel value loyaltyPoint = -1 ("never purchased") is replaced
+ * by an explicit hasPurchased flag. Points are now always >= 0.
  */
 public class Member implements Customer {
+    /** Value used only in the legacy Members.dat file for "never purchased". */
+    /*package*/ static final int LEGACY_NO_PURCHASE = -1;
+
     private String id, requestedId, name;
     private int loyaltyPoint;
+    private boolean hasPurchased;
 
     public Member(String requestedId, String name) {
-        //TODO: chk all other list methods, try validation
         id = null;
-
         this.requestedId = (requestedId != null ? requestedId.trim() : null);
         this.name = (name != null ? name.trim() : null);
-        loyaltyPoint = -1;
+        loyaltyPoint = 0;
+        hasPurchased = false;
     }
 
-    public String getId() {
-        return id;
-    }
-    public String getRequestedId() {
-        return requestedId;
-    }
+    public String getId() { return id; }
+    public String getRequestedId() { return requestedId; }
+    public String getName() { return name; }
 
-    public String getName() {
-        return name;
-    }
+    /** True once the member has made at least one purchase. */
+    public boolean hasPurchased() { return hasPurchased; }
 
+    /** Current points, never negative. */
+    public int getPoints() { return loyaltyPoint; }
+
+    /**
+     * Kept for existing callers (checkout, discounts) that still test for -1.
+     * New code should use hasPurchased() and getPoints().
+     */
+    @Deprecated
     public int getLoyaltyPoint() {
-        return loyaltyPoint;
+        return hasPurchased ? loyaltyPoint : LEGACY_NO_PURCHASE;
     }
 
+    /** File format is unchanged: -1 is written only at the file boundary. */
     @Override
     public String toString() {
-        return Arrays.asList(name, id, loyaltyPoint).stream()
+        return Arrays.asList(name, id, getLoyaltyPoint()).stream()
                 .map(Object::toString)
                 .collect(Collectors.joining(","));
     }
 
     //setters
-    /*package*/ void setId () { id = requestedId; }
+    /*package*/ void setId() { id = requestedId; }
 
-    /*package*/ void setLoyaltyPoint(int loyaltyPoint) {
-        this.loyaltyPoint = loyaltyPoint;
+    /** Reads the legacy value: a negative number means "never purchased". */
+    /*package*/ void setLoyaltyPoint(int legacyValue) {
+        if (legacyValue < 0) {
+            hasPurchased = false;
+            loyaltyPoint = 0;
+        } else {
+            hasPurchased = true;
+            loyaltyPoint = legacyValue;
+        }
     }
 
-    /*package*/ void addLoyaltyPoint(int loyaltyPoint) {
-        if (this.loyaltyPoint < 0) setLoyaltyPoint(loyaltyPoint);
-        else this.loyaltyPoint += loyaltyPoint;
+    /*package*/ void addLoyaltyPoint(int points) {
+        hasPurchased = true;
+        loyaltyPoint += points;
     }
 
-    /*package*/ int removeLoyaltyPoint(int loyaltyPoint) {
-        //remove at most curr pts
-        if (this.loyaltyPoint < 0) return 0;
-        int diff = this.loyaltyPoint - loyaltyPoint;
-        if (diff < 0) {
-            loyaltyPoint = this.loyaltyPoint;
-            this.loyaltyPoint = 0;
-        } else this.loyaltyPoint = diff;
-
-        return loyaltyPoint;
+    /** Removes at most the current points and returns how many were removed. */
+    /*package*/ int removeLoyaltyPoint(int points) {
+        if (!hasPurchased) return 0;
+        int removed = Math.min(points, loyaltyPoint);
+        loyaltyPoint -= removed;
+        return removed;
     }
-    //TODO: to be verified with CheckoutPanel
-//    public int setRedeemPoint(int point){
-//        if (loyaltyPoint < 0){
-//            redeemPoint = 0;
-//        } else if (point > loyaltyPoint) {
-//            //cannot redeem more than your current Loyalty Point
-//            redeemPoint = loyaltyPoint;
-//        } else {
-//            redeemPoint = point;
-//        }
-//        //Redeem base on multiple of 100 points
-//        redeemPoint = (redeemPoint/100) * 100;
-//        return redeemPoint;
-//    }
-//
-//    public float getRedeemPrice(){
-//        //Price redeem $5 for every 100 points
-//        float price = (redeemPoint/100)*5;
-//        return price;
-//    }
-//
-//    public int setAddPoint(float amountPaid){
-//        //dollar-to-point value: $10 spent to get 1 additional point
-//        addPoint = (int) (amountPaid / 10);
-//        return addPoint;
-//    }
-//
-//    public int updateLoyaltyPoint(){
-//        loyaltyPoint = loyaltyPoint - redeemPoint + addPoint;
-//        return loyaltyPoint;
-//    }
-//
-//    public int getRedeemPoint() {
-//        return redeemPoint;
-//    }
-//
-//    public int getAddPoint() {
-//        return addPoint;
-//    }
 }

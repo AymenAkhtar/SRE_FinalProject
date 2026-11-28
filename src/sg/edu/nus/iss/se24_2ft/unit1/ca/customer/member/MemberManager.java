@@ -13,6 +13,7 @@ import javax.swing.table.TableModel;
 
 /**
  * @author: Tran Ngoc Hieu
+ * A-R3: uses Member.hasPurchased() / getPoints() instead of testing for -1.
  */
 public class MemberManager {
     private List<Member> memberList;
@@ -35,7 +36,8 @@ public class MemberManager {
             stream.map(Util::splitCsv).forEach(a -> {
                 String name = a[0], id = a[1];
 
-                int loyaltyPoint = Util.parseIntOrDefault(a[2], -1);
+                // legacy file: -1 (or a bad number) means "never purchased"
+                int legacyPoints = Util.parseIntOrDefault(a[2], Member.LEGACY_NO_PURCHASE);
 
                 Member member = new Member(id, name);
 
@@ -43,7 +45,7 @@ public class MemberManager {
                 if (memberMap.containsKey(requestedId)) return;
 
                 member.setId();
-                member.setLoyaltyPoint(loyaltyPoint);
+                member.setLoyaltyPoint(legacyPoints);
 
                 memberList.add(member);
                 memberMap.put(requestedId, member);
@@ -77,7 +79,7 @@ public class MemberManager {
         if (member == null)
             throw new IllegalArgumentException("Member is not valid");
         if (loyaltyPoint == 0) return;
-        if (member.getLoyaltyPoint() < loyaltyPoint)
+        if (!member.hasPurchased() || member.getPoints() < loyaltyPoint)
             throw new IllegalArgumentException("Loyalty Point is not enough");
 
         member.removeLoyaltyPoint(loyaltyPoint);
@@ -109,7 +111,6 @@ public class MemberManager {
         return memberMap.get(memberID);
     }
 
-    //TODO: chk all other list methods, to return new list
     public List<Member> getMemberList() {
         return new ArrayList<>(memberList);
     }
@@ -118,7 +119,6 @@ public class MemberManager {
         if (tableModel != null) return tableModel;
 
         return tableModel = new AbstractTableModel() {
-            //TODO: move others here
             private final String[] COLUMN_NAMES = { "Name", "Member ID", "Loyalty Point" };
 
             @Override
@@ -142,7 +142,8 @@ public class MemberManager {
                 switch (columnIndex) {
                     case 0: return member.getName();
                     case 1: return member.getId();
-                    case 2: return member.getLoyaltyPoint();
+                    // show "No purchase yet" instead of a confusing -1
+                    case 2: return member.hasPurchased() ? member.getPoints() : "No purchase yet";
                     default: return null;
                 }
             }
