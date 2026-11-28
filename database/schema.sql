@@ -3,7 +3,7 @@ PRAGMA foreign_keys = ON;
 
 CREATE TABLE store_keeper (
   username       TEXT PRIMARY KEY,
-  password_hash  TEXT NOT NULL            -- salt:sha256 (no clear-text passwords, D7)
+  password_hash  TEXT NOT NULL           
 );
 
 CREATE TABLE category (
@@ -26,12 +26,12 @@ CREATE TABLE category_vendor (
 );
 
 CREATE TABLE product (
-  product_id         TEXT PRIMARY KEY,                       -- e.g. CLO/1
-  category_code      TEXT NOT NULL REFERENCES category(code), -- explicit FK instead of splitting the ID (D4)
+  product_id         TEXT PRIMARY KEY,                      
+  category_code      TEXT NOT NULL REFERENCES category(code), 
   name               TEXT NOT NULL,
   description        TEXT,
   quantity           INTEGER NOT NULL CHECK (quantity >= 0),
-  price              NUMERIC NOT NULL CHECK (price >= 0),     -- 2 decimal places (D1)
+  price              NUMERIC NOT NULL CHECK (price >= 0),     
   barcode            TEXT NOT NULL UNIQUE,
   reorder_threshold  INTEGER NOT NULL CHECK (reorder_threshold >= 0),
   reorder_quantity   INTEGER NOT NULL CHECK (reorder_quantity > 0)
@@ -41,21 +41,21 @@ CREATE TABLE member (
   member_id       TEXT PRIMARY KEY,
   name            TEXT NOT NULL,
   loyalty_points  INTEGER NOT NULL DEFAULT 0 CHECK (loyalty_points >= 0),
-  has_purchased   INTEGER NOT NULL DEFAULT 0 CHECK (has_purchased IN (0,1))  -- replaces -1 sentinel (D2)
+  has_purchased   INTEGER NOT NULL DEFAULT 0 CHECK (has_purchased IN (0,1))  
 );
 
 CREATE TABLE discount (
   code         TEXT PRIMARY KEY,
   description  TEXT NOT NULL,
-  start_date   TEXT,                       -- NULL = always (was "ALWAYS")
+  start_date   TEXT,                      
   period_days  INTEGER CHECK (period_days > 0), -- NULL = always
   percent      INTEGER NOT NULL CHECK (percent BETWEEN 1 AND 100),
-  audience     TEXT NOT NULL CHECK (audience IN ('MEMBER','ALL'))  -- was M / A
+  audience     TEXT NOT NULL CHECK (audience IN ('MEMBER','ALL'))  
 );
 
 CREATE TABLE sales_transaction (
   transaction_id  INTEGER PRIMARY KEY,
-  member_id       TEXT REFERENCES member(member_id),  -- NULL = public customer (was "PUBLIC")
+  member_id       TEXT REFERENCES member(member_id), 
   sale_date       TEXT NOT NULL
 );
 
