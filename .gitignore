@@ -161,4 +161,4 @@ Temporary Items
 /submission/test/
 /submission/data/
 /submission/*.log
-*.zip
+*.zip~$*
